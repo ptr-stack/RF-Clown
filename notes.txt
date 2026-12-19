@@ -1,0 +1,2 @@
+To flash, you need to hold the boot button on the RfClown the whole time of the upload process.
+

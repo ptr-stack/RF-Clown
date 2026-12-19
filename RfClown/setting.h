@@ -24,10 +24,9 @@ void flash(int numberOfFlashes, const std::vector<std::string>& colors, const st
 extern U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2;
 extern Adafruit_NeoPixel pixels;
 
-//extern bool neoPixelActive;
+extern bool neoPixelActive;
 
-bool neoPixelActive = false;
-uint8_t oledBrightness = 100;
+extern uint8_t oledBrightness;
 
 extern RF24 RadioA;
 extern RF24 RadioB;
@@ -49,7 +48,7 @@ void conf();
 
 const uint8_t txt_n[]   = {82, 102, 67, 108, 111, 119, 110};                  
 const uint8_t txt_c[]   = {98, 121, 32, 67, 105, 102, 101, 114, 84, 101, 99, 104}; 
-const uint8_t txt_v[]   = {118, 50, 46, 48, 46, 48}; 
+const uint8_t txt_v[]   = {118, 50, 46, 48, 46, 49}; 
 
 const unsigned char cred [] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
