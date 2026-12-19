@@ -26,6 +26,16 @@
 
 <div>&nbsp;</div>
 
+<div>
+Multichannel parallel channel assignment for RadioA/B/C<br/><br/>
+
+Currently, loop() picks a single random channel from the active mode's channel array and sets all three radios (RadioA, RadioB, RadioC) to that same channel. This means the three transceivers always transmit on the same frequency, wasting the parallel capability of having three independent radios.<br/><br/>
+
+This PR splits each mode's channel list into three disjoint slices and has each radio pick a channel from its own slice, so the three radios always transmit on three different frequencies simultaneously.<br/>
+  
+</div>
+
+
 ## 📖 Explore the Full Documentation
 
 Ready to dive deeper into RF-Clown's details? Discover the full story, in-depth tutorials, and all the exciting features in our comprehensive [documentation](https://cifertech.net/rf-clown-your-portable-ble-bluetooth-jamming-tool/). Click the link and explore further!
