@@ -26,15 +26,14 @@
 
 <div>&nbsp;</div>
 
-<div>
-Multichannel parallel channel assignment for RadioA/B/C<br/><br/>
+### What does that fork do? <br/><br/>
+  
+### It adds multichannel parallel channel assignment for RadioA/B/C<br/><br/>
 
 Currently, loop() picks a single random channel from the active mode's channel array and sets all three radios (RadioA, RadioB, RadioC) to that same channel. This means the three transceivers always transmit on the same frequency, wasting the parallel capability of having three independent radios.<br/><br/>
 
-This PR splits each mode's channel list into three disjoint slices and has each radio pick a channel from its own slice, so the three radios always transmit on three different frequencies simultaneously.<br/>
+The mod splits each mode's channel list into three disjoint slices and has each radio pick a channel from its own slice, so the three radios always transmit on three different frequencies simultaneously.<br/>
   
-</div>
-
 
 ## 📖 Explore the Full Documentation
 
