@@ -24,10 +24,9 @@ void flash(int numberOfFlashes, const std::vector<std::string>& colors, const st
 extern U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2;
 extern Adafruit_NeoPixel pixels;
 
-//extern bool neoPixelActive;
+extern bool neoPixelActive;
 
-bool neoPixelActive = false;
-uint8_t oledBrightness = 100;
+extern uint8_t oledBrightness;
 
 extern RF24 RadioA;
 extern RF24 RadioB;

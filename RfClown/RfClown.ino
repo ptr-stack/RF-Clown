@@ -6,6 +6,20 @@
 #include "setting.h"
 #include "config.h"
 
+byte channelGroup_1[] = {2, 5, 8, 11};
+byte channelGroup_2[] = {26, 29, 32, 35};
+byte channelGroup_3[] = {80, 83, 86, 89};
+
+volatile bool ChangeRequested  = false;
+volatile bool ChangeRequested1 = false;
+volatile bool ChangeRequested2 = false;
+
+unsigned long lastPressTime = 0;
+const unsigned long debounceDelay = 200;
+
+OperationMode current_Mode = WiFi_MODULE;
+volatile Operation current = DEACTIVE_MODE;
+
 void IRAM_ATTR handleButton() {
   unsigned long currentTime = millis();
   if (currentTime - lastPressTime > debounceDelay) {
@@ -155,7 +169,7 @@ static void drawHeaderBar() {
   u8g2.setFont(FONT_SMALL);
   u8g2.setDrawColor(0);
   u8g2.drawStr(PAD, TXT_Y, "RF-Clown");
-  const char* ver = "v2.0.0";
+  const char* ver = "v2.0.1";
   int vw = u8g2.getStrWidth(ver);
   u8g2.drawStr(W - vw - 4, TXT_Y, ver);
   u8g2.setDrawColor(1);
@@ -355,53 +369,10 @@ void loop() {
     lastActivity = current;
     return;
   }
-    if (current_Mode == BLE_MODULE) {
-      int randomIndex = random(0, sizeof(ble_channels) / sizeof(ble_channels[0]));
-      byte channel = ble_channels[randomIndex];
-      RadioA.setChannel(channel);
-      RadioB.setChannel(channel);
-      RadioC.setChannel(channel);
-    } else if (current_Mode == Bluetooth_MODULE) {
-      int randomIndex = random(0, sizeof(bluetooth_channels) / sizeof(bluetooth_channels[0]));
-      byte channel = bluetooth_channels[randomIndex];
-      RadioA.setChannel(channel);
-      RadioB.setChannel(channel);
-      RadioC.setChannel(channel);
-    } else if (current_Mode == WiFi_MODULE) {
-      int randomIndex = random(0, sizeof(WiFi_channels) / sizeof(WiFi_channels[0]));
-      byte channel = WiFi_channels[randomIndex];
-      RadioA.setChannel(channel);
-      RadioB.setChannel(channel);
-      RadioC.setChannel(channel);
-    } else if (current_Mode == USB_WIRELESS_MODULE) {
-      int randomIndex = random(0, sizeof(usbWireless_channels) / sizeof(usbWireless_channels[0]));
-      byte channel = usbWireless_channels[randomIndex];
-      RadioA.setChannel(channel);
-      RadioB.setChannel(channel);
-      RadioC.setChannel(channel);
-    } else if (current_Mode == VIDEO_TX_MODULE) {
-      int randomIndex = random(0, sizeof(videoTransmitter_channels) / sizeof(videoTransmitter_channels[0]));
-      byte channel = videoTransmitter_channels[randomIndex];
-      RadioA.setChannel(channel);
-      RadioB.setChannel(channel);
-      RadioC.setChannel(channel);
-    } else if (current_Mode == RC_MODULE) {
-      int randomIndex = random(0, sizeof(rc_channels) / sizeof(rc_channels[0]));
-      byte channel = rc_channels[randomIndex];
-      RadioA.setChannel(channel);
-      RadioB.setChannel(channel);
-      RadioC.setChannel(channel);
-    } else if (current_Mode == ZIGBEE_MODULE) {
-      int randomIndex = random(0, sizeof(zigbee_channels) / sizeof(zigbee_channels[0]));
-      byte channel = zigbee_channels[randomIndex];
-      RadioA.setChannel(channel);
-      RadioB.setChannel(channel);
-      RadioC.setChannel(channel);
-    } else if (current_Mode == NRF24_MODULE) {
-      int randomIndex = random(0, sizeof(nrf24_channels) / sizeof(nrf24_channels[0]));
-      byte channel = nrf24_channels[randomIndex];
-      RadioA.setChannel(channel);
-      RadioB.setChannel(channel);
-      RadioC.setChannel(channel);
-    }
+    // Parallel multichannel jamming: each radio picks from its own
+    // disjoint slice of the active mode's channel list, so the three
+    // radios always transmit on three different frequencies.
+    RadioA.setChannel(pickChannelForRadio(current_Mode, 0));
+    RadioB.setChannel(pickChannelForRadio(current_Mode, 1));
+    RadioC.setChannel(pickChannelForRadio(current_Mode, 2));
 }

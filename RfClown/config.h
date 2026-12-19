@@ -35,9 +35,7 @@
 #include <string>
 #include <math.h>
 
-U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE);
 
-Adafruit_NeoPixel pixels(1, 14, NEO_GRB + NEO_KHZ800);
 
 // BLE-specific dependencies
 #include <BLEDevice.h>
@@ -70,14 +68,8 @@ static const uint8_t* FONT_MEDIUM = u8g2_font_6x12_tf;
 static const uint8_t* FONT_ICON_FALLBACK = u8g2_font_open_iconic_thing_2x_t;
 
 enum OperationMode {WiFi_MODULE, VIDEO_TX_MODULE, RC_MODULE, BLE_MODULE, Bluetooth_MODULE, USB_WIRELESS_MODULE, ZIGBEE_MODULE, NRF24_MODULE};
-OperationMode current_Mode = WiFi_MODULE;
 
 enum Operation {DEACTIVE_MODE, ACTIVE_MODE};
-volatile Operation current = DEACTIVE_MODE;
-
-byte channelGroup_1[] = {2, 5, 8, 11};
-byte channelGroup_2[] = {26, 29, 32, 35};
-byte channelGroup_3[] = {80, 83, 86, 89};
 
 const byte bluetooth_channels[] =        {32, 34, 46, 48, 50, 52, 0, 1, 2, 4, 6, 8, 22, 24, 26, 28, 30, 74, 76, 78, 80};
 const byte ble_channels[]       =        {2, 26, 80};
@@ -88,11 +80,36 @@ const byte rc_channels[]        =        {1, 3, 5, 7};
 const byte zigbee_channels[]    =        {11, 15, 20, 25};
 const byte nrf24_channels[]     =        {76, 78, 79};
 
-volatile bool ChangeRequested  = false;
-volatile bool ChangeRequested1 = false;
-volatile bool ChangeRequested2 = false;
+// Per-mode disjoint channel groups for parallel multichannel jamming.
+struct ChannelGroupSet {
+  const byte* channels;
+  size_t      count;
+};
 
-unsigned long lastPressTime = 0;
-const unsigned long debounceDelay = 200;
+inline ChannelGroupSet getModeChannels(OperationMode mode) {
+  switch (mode) {
+    case BLE_MODULE:          return {ble_channels, sizeof(ble_channels)};
+    case Bluetooth_MODULE:    return {bluetooth_channels, sizeof(bluetooth_channels)};
+    case WiFi_MODULE:         return {WiFi_channels, sizeof(WiFi_channels)};
+    case USB_WIRELESS_MODULE: return {usbWireless_channels, sizeof(usbWireless_channels)};
+    case VIDEO_TX_MODULE:     return {videoTransmitter_channels, sizeof(videoTransmitter_channels)};
+    case RC_MODULE:           return {rc_channels, sizeof(rc_channels)};
+    case ZIGBEE_MODULE:       return {zigbee_channels, sizeof(zigbee_channels)};
+    case NRF24_MODULE:        return {nrf24_channels, sizeof(nrf24_channels)};
+    default:                  return {WiFi_channels, sizeof(WiFi_channels)};
+  }
+}
+
+inline byte pickChannelForRadio(OperationMode mode, uint8_t radioIndex) {
+  ChannelGroupSet g = getModeChannels(mode);
+  if (g.count == 0) return 0;
+  size_t sliceSize = (g.count + 2) / 3;
+  size_t start = radioIndex * sliceSize;
+  size_t end   = start + sliceSize;
+  if (start >= g.count) start = g.count - 1;
+  if (end   >  g.count) end   = g.count;
+  size_t idx = start + (size_t)random(0, (long)(end - start));
+  return g.channels[idx];
+}
 
 #endif // CONFIG_H
