@@ -369,10 +369,21 @@ void loop() {
     lastActivity = current;
     return;
   }
+
+  if (current == ACTIVE_MODE) {
+    byte c1 = pickChannelForRadio(current_Mode, 0);
+    byte c2 = pickChannelForRadio(current_Mode, 1);
+    byte c3 = pickChannelForRadio(current_Mode, 2);
+
     // Parallel multichannel jamming: each radio picks from its own
     // disjoint slice of the active mode's channel list, so the three
     // radios always transmit on three different frequencies.
-    RadioA.setChannel(pickChannelForRadio(current_Mode, 0));
-    RadioB.setChannel(pickChannelForRadio(current_Mode, 1));
-    RadioC.setChannel(pickChannelForRadio(current_Mode, 2));
+    RadioA.setChannel(c1);
+    RadioB.setChannel(c2);
+    RadioC.setChannel(c3);
+
+    // Print the channels to the serial monitor for debugging purposes
+    // Don't forget to comment out or remove this line in production to avoid flooding the serial output
+    // Serial.printf("A:%d B:%d C:%d\n", c1, c2, c3);
+  }
 }

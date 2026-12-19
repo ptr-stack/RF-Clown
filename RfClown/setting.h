@@ -48,7 +48,7 @@ void conf();
 
 const uint8_t txt_n[]   = {82, 102, 67, 108, 111, 119, 110};                  
 const uint8_t txt_c[]   = {98, 121, 32, 67, 105, 102, 101, 114, 84, 101, 99, 104}; 
-const uint8_t txt_v[]   = {118, 50, 46, 48, 46, 48}; 
+const uint8_t txt_v[]   = {118, 50, 46, 48, 46, 49}; 
 
 const unsigned char cred [] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
