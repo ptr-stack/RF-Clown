@@ -67,7 +67,7 @@ static const uint8_t* FONT_SMALL  = u8g2_font_5x8_tf;
 static const uint8_t* FONT_MEDIUM = u8g2_font_6x12_tf;
 static const uint8_t* FONT_ICON_FALLBACK = u8g2_font_open_iconic_thing_2x_t;
 
-enum OperationMode {WiFi_MODULE, VIDEO_TX_MODULE, RC_MODULE, BLE_MODULE, Bluetooth_MODULE, USB_WIRELESS_MODULE, ZIGBEE_MODULE, NRF24_MODULE};
+enum OperationMode {WiFi_MODULE, VIDEO_TX_MODULE, RC_MODULE, BLE_MODULE, Bluetooth_MODULE, USB_WIRELESS_MODULE, ZIGBEE_MODULE, NRF24_MODULE, DEAUTH_MODULE};
 
 enum Operation {DEACTIVE_MODE, ACTIVE_MODE};
 
@@ -79,6 +79,7 @@ const byte videoTransmitter_channels[] = {70, 75, 80};
 const byte rc_channels[]        =        {1, 3, 5, 7};
 const byte zigbee_channels[]    =        {11, 15, 20, 25};
 const byte nrf24_channels[]     =        {76, 78, 79};
+const uint8_t deauth_channels[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
 
 // Per-mode disjoint channel groups for parallel multichannel jamming.
 struct ChannelGroupSet {
@@ -96,6 +97,7 @@ inline ChannelGroupSet getModeChannels(OperationMode mode) {
     case RC_MODULE:           return {rc_channels, sizeof(rc_channels)};
     case ZIGBEE_MODULE:       return {zigbee_channels, sizeof(zigbee_channels)};
     case NRF24_MODULE:        return {nrf24_channels, sizeof(nrf24_channels)};
+    case DEAUTH_MODULE:       return {deauth_channels, sizeof(deauth_channels)};
     default:                  return {WiFi_channels, sizeof(WiFi_channels)};
   }
 }
