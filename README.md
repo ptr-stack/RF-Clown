@@ -45,6 +45,7 @@ Added a Wi-Fi broadcast Deauthentication mode to the firmware.
 
 **Usage note:** Deauth frames are only effective against 2.4 GHz networks without 802.11w (PMF) enabled. Use only on networks and devices you own or have explicit authorization to test.
 
+## Neopixel led now lights up when mode is active with different colors between modes<br/><br/>
 
 ## It adds multichannel parallel channel assignment for RadioA/B/C<br/><br/>
 

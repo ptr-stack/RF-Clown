@@ -15,7 +15,7 @@ void neopixelSetup() {
  if (neoPixelActive) {
   pixels.begin();
   pixels.clear();
-  //pixels.show();
+  pixels.show();
   }
 }
 
@@ -38,6 +38,10 @@ void setNeoPixelColour(const std::string& colour) {
     colorValue = pixels.Color(0, 5, 5);
   } else if (colour == "white") {
     colorValue = pixels.Color(5, 5, 5);
+  } else if (colour == "orange") {
+    colorValue = pixels.Color(5, 2, 0);
+  } else if (colour == "brown") {
+    colorValue = pixels.Color(5, 2, 2);
   } else if (colour == "null") {
     colorValue = pixels.Color(0, 0, 0);
   }

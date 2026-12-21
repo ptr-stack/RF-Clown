@@ -41,6 +41,8 @@ void setup() {
     esp_wifi_disconnect();
     
     modeButton.setDebounceTime(100);
+
+    neoPixelSetup();
     pixels.begin();
     pixels.clear();
     pixels.show();

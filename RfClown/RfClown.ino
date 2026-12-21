@@ -228,7 +228,7 @@ static void drawHeaderBar() {
   u8g2.setFont(FONT_SMALL);
   u8g2.setDrawColor(0);
   u8g2.drawStr(PAD, TXT_Y, "RF-Clown");
-  const char* ver = "v2.0.2";
+  const char* ver = "v2.0.3";
   int vw = u8g2.getStrWidth(ver);
   u8g2.drawStr(W - vw - 4, TXT_Y, ver);
   u8g2.setDrawColor(1);
@@ -385,6 +385,7 @@ void checkMode() {
 
 void setup() {
   Serial.begin(115200);
+  neopixelSetup();
   initialize_MultiMode();
   Wire.begin();
   Wire.setClock(400000);
@@ -408,6 +409,21 @@ void setup() {
   update_OLED();
 }
 
+void setModeColour(OperationMode mode) {
+  switch (mode) {
+    case WiFi_MODULE:         setNeoPixelColour("blue");   break;
+    case VIDEO_TX_MODULE:     setNeoPixelColour("cyan");   break;
+    case RC_MODULE:           setNeoPixelColour("yellow"); break;
+    case BLE_MODULE:          setNeoPixelColour("green");  break;
+    case Bluetooth_MODULE:    setNeoPixelColour("purple"); break;
+    case USB_WIRELESS_MODULE: setNeoPixelColour("white");  break;
+    case ZIGBEE_MODULE:       setNeoPixelColour("red");    break;
+    case NRF24_MODULE:        setNeoPixelColour("orange");   break;
+    case DEAUTH_MODULE:       setNeoPixelColour("brown"); break;
+    default:                  setNeoPixelColour("null");   break;
+  }
+}
+
 void loop() {
   checkMode();
   static Operation     lastActivity = current;
@@ -422,8 +438,17 @@ void loop() {
     int toIdx   = menuIndexFromMode(current_Mode);
     animateToMenu(fromIdx, toIdx);
     lastFocus = current_Mode;
+
+    bool nowActive = (current      == ACTIVE_MODE);
+    if (nowActive) {
+      setModeColour(current_Mode); // active = color
+    } else {
+      setNeoPixelColour("null");    // inactive = off
+    }
+
     return;
   }
+
   if (current != lastActivity) {
     initialize_Radios();
     int  focus     = menuIndexFromMode(current_Mode);
@@ -431,6 +456,13 @@ void loop() {
     bool nowActive = (current      == ACTIVE_MODE);
     animateToggleKnobForFocus(focus, wasActive, nowActive);
     lastActivity = current;
+
+    if (nowActive) {
+      setModeColour(current_Mode); // active = color
+    } else {
+      setNeoPixelColour("null");    // inactive = off
+    }
+
     return;
   }
 
