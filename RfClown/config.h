@@ -67,7 +67,7 @@ static const uint8_t* FONT_SMALL  = u8g2_font_5x8_tf;
 static const uint8_t* FONT_MEDIUM = u8g2_font_6x12_tf;
 static const uint8_t* FONT_ICON_FALLBACK = u8g2_font_open_iconic_thing_2x_t;
 
-enum OperationMode {WiFi_MODULE, VIDEO_TX_MODULE, RC_MODULE, BLE_MODULE, Bluetooth_MODULE, USB_WIRELESS_MODULE, ZIGBEE_MODULE, NRF24_MODULE, DEAUTH_MODULE};
+enum OperationMode {WiFi_MODULE, VIDEO_TX_MODULE, RC_MODULE, BLE_MODULE, Bluetooth_MODULE, USB_WIRELESS_MODULE, ZIGBEE_MODULE, NRF24_MODULE, DEAUTH_MODULE, BLE_SPAM_MODULE};
 
 enum Operation {DEACTIVE_MODE, ACTIVE_MODE};
 
