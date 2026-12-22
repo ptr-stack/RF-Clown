@@ -72,6 +72,11 @@ static bool wifiInit = false;
 void initDeauth() {
   if (!wifiInit) {
     Serial.printf("initDeauth()\n");
+    RadioA.powerDown();
+    RadioB.powerDown();
+    RadioC.powerDown();
+    delay(10);
+    
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     esp_err_t err = esp_wifi_init(&cfg);
     if (err != ESP_OK) {
@@ -99,6 +104,8 @@ void deinitDeauth() {
     if (err != ESP_OK) {
       Serial.printf("Failed to stop WiFi\n", err);
     }
+    // Wait for STA_STOP event, or wait a short time
+    delay(50);  // Simple wait, but not as reliable as waiting for event
     err = esp_wifi_deinit();
     if (err != ESP_OK) {
       Serial.printf("Failed to deinitialize WiFi\n", err);
@@ -115,7 +122,7 @@ void sendDeauth(uint8_t* bssid, uint8_t channel) {
     for (int i = 0; i < DEAUTH_BURST_COUNT; i++) {
         esp_err_t err = esp_wifi_80211_tx(WIFI_IF_STA, deauthPacket, DEAUTH_PACKET_SIZE, true);
         if (err != ESP_OK) {
-            Serial.printf("Failed to send deauth packet: %d\n", err);
+            //Serial.printf("Failed to send deauth packet: %d\n", err);
         } else {
             //Serial.printf("Deauth packet sent to BSSID %02X:%02X:%02X:%02X:%02X:%02X on channel %d\n",
             //              bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5], channel);
@@ -195,23 +202,36 @@ static bool bleInit = false;
 void initBLESpam() {
   if (!bleInit) {
     Serial.printf("initBLESpam()\n");
-    BLEDevice::init(getRandomBLEName());
-    BLEServer *pServer = BLEDevice::createServer();
-    if (!pServer) {
-      Serial.printf("Failed to create BLE server\n");
-      delay(1);
-      return;
-    }
-    pAdvertising = pServer->getAdvertising();
-    if (!pAdvertising) {
-      Serial.printf("Failed to get BLE advertising\n");
-      delay(1);
-      return;
-    }
-    esp_err_t err = esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9);
-    if (err != ESP_OK) {
-      Serial.printf("Failed to set BLE tx power\n");
-      delay(1);
+    RadioA.powerDown();
+    RadioB.powerDown();
+    RadioC.powerDown();
+    delay(10);
+
+    if (pAdvertising) {
+      // Stack already initialized — just restart advertising
+      pAdvertising->start();
+    } else {
+      // First time — full init
+      BLEDevice::init(getRandomBLEName());
+      BLEServer *pServer = BLEDevice::createServer();
+      if (!pServer) {
+        Serial.printf("Failed to create BLE server\n");
+        delay(1);
+        return;
+      }
+      pAdvertising = pServer->getAdvertising();
+      if (!pAdvertising) {
+        Serial.printf("Failed to get BLE advertising\n");
+        delay(1);
+        return;
+      }
+      esp_err_t err = esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9);
+      if (err != ESP_OK) {
+        Serial.printf("Failed to set BLE tx power\n");
+        delay(1);
+        return;
+      }
+      pAdvertising->start();
     }
     bleInit = true;
   }
@@ -220,14 +240,19 @@ void initBLESpam() {
 void deinitBLESpam() {
   if (bleInit) {
     Serial.printf("deinitBLESpam()\n");
-    BLEDevice::deinit(true);
-    bleInit = false;
+    if (pAdvertising) {
+      pAdvertising->stop();   // stop advertising, but keep stack alive
+    }
+    // Don't call BLEDevice::deinit() — it breaks re-init
+    bleInit = false;          // mark as "not advertising"
   }
 }
 
 void sendApplePayload() {
+  static unsigned long lastUpdate = 0;
+  if (millis() - lastUpdate < 100) return;
+  lastUpdate = millis();
 
-  // Random MAC
   esp_bd_addr_t dummy_addr = {0};
   for (int i = 0; i < 6; i++) dummy_addr[i] = random(256);
 
@@ -235,19 +260,12 @@ void sendApplePayload() {
   BLEAdvertisementData advData;
   advData.setFlags(0x06);
   advData.addData(std::string((char*)apple_payloads[idx].data, apple_payloads[idx].len));
-  
-  if (!pAdvertising) {
-    Serial.printf("BLEAdvertising pAdvertising was null\n");
-    delay(20);
-    return;
-  }
 
+  if (!pAdvertising) return;
   pAdvertising->setDeviceAddress(dummy_addr, BLE_ADDR_TYPE_RANDOM);
   pAdvertising->setAdvertisementData(advData);
-  pAdvertising->start();
-  delay(5);
-  pAdvertising->stop();
   Serial.printf("sendApplePayload passed through\n");
+  // no start()/stop() — advertising is already running
 }
 
 const char* getRandomBLEName() {
@@ -661,6 +679,9 @@ void loop() {
     if (current_Mode == BLE_SPAM_MODULE) {
       initBLESpam();
     }
+
+    // Reconfigure radios for the new mode
+    initialize_Radios();
 
     int fromIdx = menuIndexFromMode(lastFocus);
     int toIdx   = menuIndexFromMode(current_Mode);
