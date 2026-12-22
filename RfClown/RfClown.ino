@@ -197,8 +197,22 @@ void initBLESpam() {
     Serial.printf("initBLESpam()\n");
     BLEDevice::init(getRandomBLEName());
     BLEServer *pServer = BLEDevice::createServer();
+    if (!pServer) {
+      Serial.printf("Failed to create BLE server\n");
+      delay(1);
+      return;
+    }
     pAdvertising = pServer->getAdvertising();
-    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9);
+    if (!pAdvertising) {
+      Serial.printf("Failed to get BLE advertising\n");
+      delay(1);
+      return;
+    }
+    esp_err_t err = esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9);
+    if (err != ESP_OK) {
+      Serial.printf("Failed to set BLE tx power\n");
+      delay(1);
+    }
     bleInit = true;
   }
 }
@@ -222,11 +236,18 @@ void sendApplePayload() {
   advData.setFlags(0x06);
   advData.addData(std::string((char*)apple_payloads[idx].data, apple_payloads[idx].len));
   
+  if (!pAdvertising) {
+    Serial.printf("BLEAdvertising pAdvertising was null\n");
+    delay(20);
+    return;
+  }
+
   pAdvertising->setDeviceAddress(dummy_addr, BLE_ADDR_TYPE_RANDOM);
   pAdvertising->setAdvertisementData(advData);
   pAdvertising->start();
-  delay(20);
+  delay(5);
   pAdvertising->stop();
+  Serial.printf("sendApplePayload passed through\n");
 }
 
 const char* getRandomBLEName() {
@@ -317,7 +338,7 @@ static const uint8_t RADIUS   = 3;
 static const uint8_t DOT_Y    = 64 - 6;
 
 static const char* kMenuLabels[] = {
-  "WiFi", "Video TX", "RC", "BLE", "Bluetooth", "USB Wireless", "Zigbee", "NRF24", "Deauth"
+  "WiFi", "Video TX", "RC", "BLE", "Bluetooth", "USB Wireless", "Zigbee", "NRF24", "Deauth", "BLE Spam"
 };
 static const int kMenuCount = sizeof(kMenuLabels)/sizeof(kMenuLabels[0]);
 
@@ -554,10 +575,10 @@ void menuToggleActive() {
 void checkMode() {
   if (ChangeRequested) {
     ChangeRequested = false;
-    current_Mode = static_cast<OperationMode>((current_Mode == 0) ? 8 : (current_Mode - 1));
+    current_Mode = static_cast<OperationMode>((current_Mode == 0) ? 9 : (current_Mode - 1));
   } else if (ChangeRequested1) {
     ChangeRequested1 = false;
-    current_Mode = static_cast<OperationMode>((current_Mode + 1) % 9);
+    current_Mode = static_cast<OperationMode>((current_Mode + 1) % 10);
   }
 }
 
@@ -633,13 +654,13 @@ void loop() {
       deinitDeauth();
     }
 
-    /*if (settledMode == BLE_SPAM_MODULE) {
-      deinitBLESpam();   // see below
+    if (settledMode == BLE_SPAM_MODULE) {
+      deinitBLESpam();
     }
 
     if (current_Mode == BLE_SPAM_MODULE) {
       initBLESpam();
-    }*/
+    }
 
     int fromIdx = menuIndexFromMode(lastFocus);
     int toIdx   = menuIndexFromMode(current_Mode);
@@ -682,7 +703,7 @@ void loop() {
     }
 
     if (current_Mode == BLE_SPAM_MODULE) {
-      //sendApplePayload();
+      sendApplePayload();
       return;
     }
 
