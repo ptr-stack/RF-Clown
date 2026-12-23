@@ -72,25 +72,26 @@ static bool wifiInit = false;
 void initDeauth() {
   if (!wifiInit) {
     Serial.printf("initDeauth()\n");
-    RadioA.powerDown();
-    RadioB.powerDown();
-    RadioC.powerDown();
+    powerDownRadios();
     delay(10);
     
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     esp_err_t err = esp_wifi_init(&cfg);
     if (err != ESP_OK) {
       Serial.printf("Failed to initialize WiFi\n", err);
+      delay(1);
       return;
     }
     err = esp_wifi_set_mode(WIFI_MODE_STA);
     if (err != ESP_OK) {
       Serial.printf("Failed to set WiFi mode\n", err);
+      delay(1);
       return;
     }
     err = esp_wifi_start();
     if (err != ESP_OK) {
       Serial.printf("Failed to start WiFi\n", err);
+      delay(1);
       return;
     }
     wifiInit = true;
@@ -105,10 +106,11 @@ void deinitDeauth() {
       Serial.printf("Failed to stop WiFi\n", err);
     }
     // Wait for STA_STOP event, or wait a short time
-    delay(50);  // Simple wait, but not as reliable as waiting for event
+    delay(100);
     err = esp_wifi_deinit();
     if (err != ESP_OK) {
       Serial.printf("Failed to deinitialize WiFi\n", err);
+      delay(1);
     }
     wifiInit = false;
   }
@@ -202,9 +204,7 @@ static bool bleInit = false;
 void initBLESpam() {
   if (!bleInit) {
     Serial.printf("initBLESpam()\n");
-    RadioA.powerDown();
-    RadioB.powerDown();
-    RadioC.powerDown();
+    powerDownRadios();
     delay(10);
 
     if (pAdvertising) {
@@ -249,6 +249,8 @@ void deinitBLESpam() {
 }
 
 void sendApplePayload() {
+  initBLESpam();
+
   static unsigned long lastUpdate = 0;
   if (millis() - lastUpdate < 100) return;
   lastUpdate = millis();
@@ -338,13 +340,17 @@ void initialize_MultiMode() {
   }
 }
 
+void powerDownRadios() {
+  RadioA.powerDown();
+  RadioB.powerDown();
+  RadioC.powerDown();
+}
+
 void initialize_Radios() {
   if (current == ACTIVE_MODE && current_Mode != BLE_SPAM_MODULE && current_Mode != DEAUTH_MODULE) {
     initialize_MultiMode();
   } else if (current == DEACTIVE_MODE) {
-    RadioA.powerDown();
-    RadioB.powerDown();
-    RadioC.powerDown();
+    powerDownRadios();
     delay(100);
   }
 }
@@ -677,7 +683,7 @@ void loop() {
     }
 
     if (current_Mode == BLE_SPAM_MODULE) {
-      initBLESpam();
+      //initBLESpam();
     }
 
     // Reconfigure radios for the new mode
