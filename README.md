@@ -45,9 +45,20 @@ Added a Wi-Fi broadcast Deauthentication mode to the firmware.
 
 **Usage note:** Deauth frames are only effective against 2.4 GHz networks without 802.11w (PMF) enabled. Use only on networks and devices you own or have explicit authorization to test.
 
-## Neopixel led now lights up when mode is active with different colors between modes<br/><br/>
+## BLE Spam Mode
 
-## It adds multichannel parallel channel assignment for RadioA/B/C<br/><br/>
+Added a BLE advertising spam mode that broadcasts forged Apple proximity
+pairing payloads to trigger pairing pop-ups on nearby devices.
+
+### Testing
+Verified with nRF Connect: forged device advertisements appear with rotating
+MAC addresses. On iOS 17.2+ the system rate-limits and suppresses these
+pop-ups, so the effect is most visible on older iOS versions, Android
+(Fast Pair), or Windows (Swift Pair).
+
+## Neopixel led now lights up when mode is active with different colors between modes<br/>
+
+## It adds multichannel parallel channel assignment for RadioA/B/C<br/>
 
 Currently, loop() picks a single random channel from the active mode's channel array and sets all three radios (RadioA, RadioB, RadioC) to that same channel. This means the three transceivers always transmit on the same frequency, wasting the parallel capability of having three independent radios.<br/><br/>
 
